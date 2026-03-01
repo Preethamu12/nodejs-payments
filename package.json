@@ -1,0 +1,39 @@
+{
+  "name": "nodejs-payments-server",
+  "version": "1.0.0",
+  "description": "Node.js Express server with Razorpay, Stripe, and PayPal payment integrations",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "jest",
+    "lint": "eslint src/"
+  },
+  "keywords": [
+    "payments",
+    "razorpay",
+    "stripe",
+    "paypal",
+    "express"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "axios": "^1.6.2",
+    "razorpay": "^2.9.1",
+    "stripe": "^13.10.0",
+    "paypal-rest-sdk": "^1.7.1",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "uuid": "^9.0.1",
+    "crypto": "^1.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "eslint": "^8.54.0",
+    "jest": "^29.7.0"
+  }
+}
