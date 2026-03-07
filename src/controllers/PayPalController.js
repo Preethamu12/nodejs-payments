@@ -1,6 +1,7 @@
 const PayPalService = require('../services/PayPalService');
 const { createPaymentResponse, logPaymentAction } = require('../utils/paymentHelpers');
 const TransactionModel = require('../models/TransactionModel');
+const config = require('../config/config');
 
 /**
  * PayPal Controller
@@ -162,6 +163,23 @@ class PayPalController {
   static async webhook(req, res) {
     try {
       const event = req.body;
+      const headers = req.headers;
+
+      // Verify webhook signature if webhook ID is configured
+      if (config.paypal.webhookId) {
+        const isValid = await PayPalService.verifyWebhookSignature(
+          config.paypal.webhookId,
+          headers,
+          req.body
+        );
+
+        if (!isValid) {
+          logPaymentAction('PayPal', 'Webhook signature verification failed', {
+            eventType: event.event_type,
+          });
+          return res.status(400).json({ error: 'Invalid signature' });
+        }
+      }
 
       logPaymentAction('PayPal', 'Webhook received', { eventType: event.event_type });
 

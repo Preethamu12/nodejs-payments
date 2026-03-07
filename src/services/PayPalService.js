@@ -231,6 +231,41 @@ class PayPalService {
       return createPaymentResponse("error", null, error.message);
     }
   }
+
+  /**
+   * Verify webhook signature
+   */
+  async verifyWebhookSignature(webhookId, headers, body) {
+    try {
+      const accessToken = await this.getAccessToken();
+
+      const verificationData = {
+        transmission_id: headers["paypal-transmission-id"],
+        transmission_time: headers["paypal-transmission-time"],
+        cert_url: headers["paypal-cert-url"],
+        auth_algo: headers["paypal-auth-algo"],
+        transmission_sig: headers["paypal-transmission-sig"],
+        webhook_id: webhookId,
+        webhook_event: typeof body === "string" ? JSON.parse(body) : body,
+      };
+
+      const response = await axios.post(
+        `${this.baseUrl}/v1/notifications/verify-webhook-signature`,
+        verificationData,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+
+      return response.data.verification_status === "SUCCESS";
+    } catch (error) {
+      logPaymentAction("PayPal", "Webhook verification failed", { error: error.message });
+      return false;
+    }
+  }
 }
 
 module.exports = new PayPalService();

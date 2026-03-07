@@ -1,4 +1,5 @@
 const { stripe } = require('../config/paymentProviders');
+const config = require('../config/config');
 const {
   generateTransactionId,
   formatAmountForPayment,
@@ -25,6 +26,7 @@ class StripeService {
       const paymentIntent = await stripe.paymentIntents.create({
         amount: amountInCents,
         currency,
+        payment_method_types: ['card'], // Only accept card payments (no redirects)
         metadata: {
           transactionId,
           ...customData,
@@ -71,6 +73,7 @@ class StripeService {
 
       const paymentIntent = await stripe.paymentIntents.confirm(paymentIntentId, {
         payment_method: paymentMethodId,
+        return_url: `${config.app.baseUrl}/payment-complete`, // Required for some payment methods
       });
 
       if (paymentIntent.status === 'succeeded') {
@@ -78,7 +81,7 @@ class StripeService {
         if (transaction) {
           TransactionModel.updateStatus(transaction.id, 'completed', {
             stripePaymentIntentStatus: paymentIntent.status,
-            chargeId: paymentIntent.charges.data[0]?.id,
+            chargeId: paymentIntent.charges?.data?.[0]?.id || null,
           });
         }
       }

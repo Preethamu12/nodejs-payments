@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Payment Gateway Test - Razorpay, Stripe & PayPal</title>
+    <!-- Razorpay Checkout SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <style>
       * {
         margin: 0;
@@ -451,17 +453,32 @@
           <p>
             1. Fill in the amount and your email<br />
             2. Click "Create Order" to initiate payment<br />
-            3. Copy the Order/Intent ID shown below<br />
-            4. For webhook testing, transaction status updates will appear here<br />
-            5. View transaction details at: <strong>GET /api/transactions</strong>
+            3. <strong>Razorpay:</strong> Opens checkout modal - use test
+            cards<br />
+            4. <strong>Stripe:</strong> Use test payment method tokens
+            provided<br />
+            5. <strong>PayPal:</strong> Opens sandbox login - approve and
+            capture<br />
+            6. Webhooks will trigger automatically and appear in server logs<br />
+            7. View transaction details at:
+            <strong>GET /api/transactions</strong>
           </p>
         </div>
 
         <div class="test-data">
           <h4>📝 Test Data For Each Provider:</h4>
-          <div class="test-card"><strong>Razorpay (INR):</strong> Any amount, verify with test signature</div>
-          <div class="test-card"><strong>Stripe (USD):</strong> Use card 4242 4242 4242 4242 (test card)</div>
-          <div class="test-card"><strong>PayPal (USD):</strong> Approve order in PayPal Sandbox</div>
+          <div class="test-card">
+            <strong>Razorpay (INR):</strong> Uses Razorpay Checkout SDK - Real
+            payment flow with test credentials
+          </div>
+          <div class="test-card">
+            <strong>Stripe (USD):</strong> Use test card: 4242 4242 4242 4242,
+            any future date, any CVC
+          </div>
+          <div class="test-card">
+            <strong>PayPal (USD):</strong> Redirect to PayPal Sandbox for
+            approval and capture
+          </div>
         </div>
       </div>
 
@@ -477,33 +494,71 @@
           <form id="razorpay-form">
             <div class="form-group">
               <label for="razorpay-amount">Amount (INR)</label>
-              <input type="number" id="razorpay-amount" min="1" value="100" required />
+              <input
+                type="number"
+                id="razorpay-amount"
+                min="1"
+                value="100"
+                required
+              />
             </div>
 
             <div class="form-group">
               <label for="razorpay-email">Email</label>
-              <input type="email" id="razorpay-email" value="test@example.com" required />
+              <input
+                type="email"
+                id="razorpay-email"
+                value="test@example.com"
+                required
+              />
             </div>
 
             <div class="button-group">
-              <button type="button" class="btn-primary" id="razorpay-create-btn">Create Order</button>
-              <button type="button" class="btn-secondary" id="razorpay-complete-btn" style="display: none">
-                Complete Payment
+              <button
+                type="button"
+                class="btn-primary"
+                id="razorpay-create-btn"
+              >
+                Create Order
               </button>
             </div>
 
             <div id="razorpay-status" class="status-message"></div>
             <div id="razorpay-info" class="transaction-info"></div>
-            <div id="razorpay-payment-section" style="display: none; margin-top: 15px">
-              <div style="background: #f0f9ff; padding: 12px; border-radius: 6px; margin-bottom: 10px">
-                <p style="font-size: 0.9em; color: #333; margin-bottom: 8px"><strong>Simulate Payment:</strong></p>
+            <div
+              id="razorpay-payment-section"
+              style="display: none; margin-top: 15px"
+            >
+              <div
+                style="
+                  background: #f0f9ff;
+                  padding: 12px;
+                  border-radius: 6px;
+                  margin-bottom: 10px;
+                "
+              >
+                <p style="font-size: 0.9em; color: #333; margin-bottom: 8px">
+                  <strong>Payment Options:</strong>
+                </p>
                 <input type="hidden" id="razorpay-order-id" />
-                <input type="hidden" id="razorpay-payment-id" />
-                <button type="button" class="btn-small" id="razorpay-simulate-payment-btn">
-                  Simulate Payment Success
+                <input type="hidden" id="razorpay-amount" />
+                <input type="hidden" id="razorpay-email-stored" />
+                <button type="button" class="btn-small" id="razorpay-sdk-btn">
+                  💳 Pay with Razorpay SDK (Real)
                 </button>
-                <button type="button" class="btn-small-danger" id="razorpay-simulate-failed-btn">
-                  Simulate Payment Failed
+                <button
+                  type="button"
+                  class="btn-small"
+                  id="razorpay-simulate-success-btn"
+                >
+                  ✅ Simulate Success
+                </button>
+                <button
+                  type="button"
+                  class="btn-small-danger"
+                  id="razorpay-simulate-fail-btn"
+                >
+                  ❌ Simulate Failure
                 </button>
               </div>
             </div>
@@ -520,32 +575,71 @@
           <form id="stripe-form">
             <div class="form-group">
               <label for="stripe-amount">Amount (USD)</label>
-              <input type="number" id="stripe-amount" min="0.50" step="0.01" value="50" required />
+              <input
+                type="number"
+                id="stripe-amount"
+                min="0.50"
+                step="0.01"
+                value="50"
+                required
+              />
             </div>
 
             <div class="form-group">
               <label for="stripe-email">Email</label>
-              <input type="email" id="stripe-email" value="test@example.com" required />
+              <input
+                type="email"
+                id="stripe-email"
+                value="test@example.com"
+                required
+              />
             </div>
 
             <div class="button-group">
-              <button type="button" class="btn-primary" id="stripe-create-btn">Create Intent</button>
-              <button type="button" class="btn-secondary" id="stripe-complete-btn" style="display: none">
-                Complete Payment
+              <button type="button" class="btn-primary" id="stripe-create-btn">
+                Create Intent
               </button>
             </div>
 
             <div id="stripe-status" class="status-message"></div>
             <div id="stripe-info" class="transaction-info"></div>
-            <div id="stripe-payment-section" style="display: none; margin-top: 15px">
-              <div style="background: #f0f9ff; padding: 12px; border-radius: 6px; margin-bottom: 10px">
-                <p style="font-size: 0.9em; color: #333; margin-bottom: 8px"><strong>Simulate Payment:</strong></p>
+            <div
+              id="stripe-payment-section"
+              style="display: none; margin-top: 15px"
+            >
+              <div
+                style="
+                  background: #f0f9ff;
+                  padding: 12px;
+                  border-radius: 6px;
+                  margin-bottom: 10px;
+                "
+              >
+                <p style="font-size: 0.9em; color: #333; margin-bottom: 8px">
+                  <strong>Payment Options:</strong>
+                </p>
                 <input type="hidden" id="stripe-payment-intent-id" />
-                <button type="button" class="btn-small" id="stripe-simulate-payment-btn">
-                  Simulate Payment Success
+                <input type="hidden" id="stripe-client-secret" />
+                <button
+                  type="button"
+                  class="btn-small"
+                  id="stripe-real-success-btn"
+                >
+                  💳 Pay with Test Card (Real API)
                 </button>
-                <button type="button" class="btn-small-danger" id="stripe-simulate-failed-btn">
-                  Simulate Payment Failed
+                <button
+                  type="button"
+                  class="btn-small"
+                  id="stripe-simulate-success-btn"
+                >
+                  ✅ Simulate Success
+                </button>
+                <button
+                  type="button"
+                  class="btn-small-danger"
+                  id="stripe-simulate-fail-btn"
+                >
+                  ❌ Simulate Failure
                 </button>
               </div>
             </div>
@@ -562,33 +656,71 @@
           <form id="paypal-form">
             <div class="form-group">
               <label for="paypal-amount">Amount (USD)</label>
-              <input type="number" id="paypal-amount" min="0.50" step="0.01" value="25" required />
+              <input
+                type="number"
+                id="paypal-amount"
+                min="0.50"
+                step="0.01"
+                value="25"
+                required
+              />
             </div>
 
             <div class="form-group">
               <label for="paypal-email">Email</label>
-              <input type="email" id="paypal-email" value="test@example.com" required />
+              <input
+                type="email"
+                id="paypal-email"
+                value="test@example.com"
+                required
+              />
             </div>
 
             <div class="button-group">
-              <button type="button" class="btn-primary" id="paypal-create-btn">Create Order</button>
-              <button type="button" class="btn-secondary" id="paypal-complete-btn" style="display: none">
-                Approve & Capture
+              <button type="button" class="btn-primary" id="paypal-create-btn">
+                Create Order
               </button>
             </div>
 
             <div id="paypal-status" class="status-message"></div>
             <div id="paypal-info" class="transaction-info"></div>
-            <div id="paypal-payment-section" style="display: none; margin-top: 15px">
-              <div style="background: #f0f9ff; padding: 12px; border-radius: 6px; margin-bottom: 10px">
-                <p style="font-size: 0.9em; color: #333; margin-bottom: 8px"><strong>Simulate Payment:</strong></p>
+            <div
+              id="paypal-payment-section"
+              style="display: none; margin-top: 15px"
+            >
+              <div
+                style="
+                  background: #f0f9ff;
+                  padding: 12px;
+                  border-radius: 6px;
+                  margin-bottom: 10px;
+                "
+              >
+                <p style="font-size: 0.9em; color: #333; margin-bottom: 8px">
+                  <strong>Payment Options:</strong>
+                </p>
                 <input type="hidden" id="paypal-order-id" />
-                <button type="button" class="btn-small" id="paypal-simulate-approve-btn">Simulate User Approval</button>
-                <button type="button" class="btn-small" id="paypal-simulate-capture-btn">
-                  Simulate Capture Payment
+                <button
+                  type="button"
+                  class="btn-small"
+                  id="paypal-real-approve-btn"
+                >
+                  💳 Approve with PayPal (Real)
                 </button>
-                <button type="button" class="btn-small-danger" id="paypal-simulate-cancel-btn">
-                  Simulate Payment Cancelled
+                <button
+                  type="button"
+                  class="btn-small"
+                  id="paypal-capture-btn"
+                  style="display: none"
+                >
+                  Capture Payment
+                </button>
+                <button
+                  type="button"
+                  class="btn-small-danger"
+                  id="paypal-cancel-btn"
+                >
+                  ❌ Cancel Order
                 </button>
               </div>
             </div>
@@ -600,14 +732,20 @@
       <div class="demo-section">
         <div class="demo-title">📊 Transaction Dashboard</div>
         <div class="tabs">
-          <button class="tab-button active" id="tab-all">All Transactions</button>
+          <button class="tab-button active" id="tab-all">
+            All Transactions
+          </button>
           <button class="tab-button" id="tab-razorpay">Razorpay</button>
           <button class="tab-button" id="tab-stripe">Stripe</button>
           <button class="tab-button" id="tab-paypal">PayPal</button>
         </div>
 
         <div id="all" class="tab-content active">
-          <button class="btn-primary" style="margin-bottom: 20px" id="load-transactions-btn">
+          <button
+            class="btn-primary"
+            style="margin-bottom: 20px"
+            id="load-transactions-btn"
+          >
             Load All Transactions
           </button>
           <div id="all-transactions"></div>
@@ -630,6 +768,10 @@
     <!-- API Configuration -->
     <script>
       const API_BASE_URL = "http://localhost:3000/api";
+
+      // Store API keys fetched from server
+      let razorpayKeyId = null;
+      let stripePublicKey = null;
 
       // Utility functions
       function showStatus(elementId, message, type) {
@@ -656,7 +798,8 @@
         const element = document.getElementById(elementId);
 
         if (!transactions || transactions.length === 0) {
-          element.innerHTML = '<p style="color: #999;">No transactions found</p>';
+          element.innerHTML =
+            '<p style="color: #999;">No transactions found</p>';
           return;
         }
 
@@ -676,7 +819,12 @@
             `;
 
         transactions.forEach((txn) => {
-          const statusColor = txn.status === "completed" ? "#28a745" : txn.status === "pending" ? "#ffc107" : "#dc3545";
+          const statusColor =
+            txn.status === "completed"
+              ? "#28a745"
+              : txn.status === "pending"
+                ? "#ffc107"
+                : "#dc3545";
           const date = new Date(txn.createdAt).toLocaleString();
 
           html += `
@@ -720,28 +868,37 @@
         showStatus("razorpay-status", "Creating order...", "info");
 
         try {
-          const response = await fetch(`${API_BASE_URL}/razorpay/create-order`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              amount: parseFloat(amount),
-              currency: "INR",
-              customData: { email },
-            }),
-          });
+          const response = await fetch(
+            `${API_BASE_URL}/razorpay/create-order`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                amount: parseFloat(amount),
+                currency: "INR",
+                customData: { email },
+              }),
+            },
+          );
 
           const result = await response.json();
 
           if (result.success) {
             const orderId = result.data.orderId;
             document.getElementById("razorpay-order-id").value = orderId;
+            document.getElementById("razorpay-amount").value = amount;
+            document.getElementById("razorpay-email-stored").value = email;
 
-            showStatus("razorpay-status", `✅ Order Created! Order ID: ${orderId}`, "success");
+            showStatus(
+              "razorpay-status",
+              `✅ Order Created! ID: ${orderId}`,
+              "success",
+            );
             showInfo("razorpay-info", result.data);
 
-            // Show payment simulation section
-            document.getElementById("razorpay-payment-section").style.display = "block";
-            document.getElementById("razorpay-complete-btn").style.display = "inline-block";
+            // Show payment options
+            document.getElementById("razorpay-payment-section").style.display =
+              "block";
           } else {
             showStatus("razorpay-status", `❌ Error: ${result.error}`, "error");
           }
@@ -750,60 +907,159 @@
         }
       }
 
-      async function simulateRazorpayPayment(status = "success") {
+      // Pay with real Razorpay SDK
+      function payWithRazorpaySDK() {
         const orderId = document.getElementById("razorpay-order-id").value;
+        const amount = document.getElementById("razorpay-amount").value;
+        const email = document.getElementById("razorpay-email-stored").value;
 
         if (!orderId) {
-          showStatus("razorpay-status", "Please create an order first", "error");
+          showStatus(
+            "razorpay-status",
+            "Please create an order first",
+            "error",
+          );
           return;
         }
 
-        showStatus("razorpay-status", "Processing payment...", "info");
+        openRazorpayCheckout(orderId, amount, email);
+      }
+
+      // Simulate Razorpay payment success
+      async function simulateRazorpayPayment(success = true) {
+        const orderId = document.getElementById("razorpay-order-id").value;
+
+        if (!orderId) {
+          showStatus(
+            "razorpay-status",
+            "Please create an order first",
+            "error",
+          );
+          return;
+        }
+
+        showStatus("razorpay-status", "Simulating payment...", "info");
 
         try {
-          // Generate payment ID and signature (in real scenario, Razorpay would generate these)
-          const paymentId = "pay_" + Math.random().toString(36).substr(2, 9);
-          document.getElementById("razorpay-payment-id").value = paymentId;
+          // Create simulated payment data
+          const simulatedPaymentId = `pay_SIMULATED_${Date.now()}`;
 
-          // For simulation, we create a simple signature
-          // In production, signature would come from Razorpay webhook
-          const signature = "simulated_signature_" + Math.random().toString(36).substr(2, 9);
+          // Calculate expected signature
+          const crypto = window.crypto || window.msCrypto;
+          const encoder = new TextEncoder();
+          const data = encoder.encode(`${orderId}|${simulatedPaymentId}`);
 
-          // Verify the payment with the server
-          const response = await fetch(`${API_BASE_URL}/razorpay/verify-payment`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: orderId,
-              paymentId: paymentId,
-              signature: signature,
-            }),
-          });
+          // For simulation, create a mock signature (in real scenario, this comes from Razorpay)
+          const simulatedSignature = `sim_${btoa(orderId + simulatedPaymentId).substr(0, 40)}`;
+
+          if (success) {
+            // Verify the simulated payment
+            await verifyRazorpayPayment(
+              orderId,
+              simulatedPaymentId,
+              simulatedSignature,
+            );
+          } else {
+            showStatus(
+              "razorpay-status",
+              "❌ Payment Failed (Simulated)",
+              "error",
+            );
+            document.getElementById("razorpay-payment-section").style.display =
+              "none";
+          }
+        } catch (error) {
+          showStatus("razorpay-status", `❌ Error: ${error.message}`, "error");
+        }
+      }
+
+      // Open Razorpay Checkout Modal - Uses real Razorpay SDK
+      function openRazorpayCheckout(orderId, amount, email) {
+        if (!razorpayKeyId) {
+          showStatus(
+            "razorpay-status",
+            "Razorpay key not loaded. Please refresh the page.",
+            "error",
+          );
+          return;
+        }
+
+        const options = {
+          key: razorpayKeyId,
+          amount: parseFloat(amount) * 100, // Amount in paise
+          currency: "INR",
+          name: "Payment Test",
+          description: "Test Transaction",
+          order_id: orderId,
+          handler: function (response) {
+            // Payment successful - verify on server
+            verifyRazorpayPayment(
+              response.razorpay_order_id,
+              response.razorpay_payment_id,
+              response.razorpay_signature,
+            );
+          },
+          prefill: {
+            email: email,
+          },
+          theme: {
+            color: "#3395ff",
+          },
+          modal: {
+            ondismiss: function () {
+              showStatus(
+                "razorpay-status",
+                "Payment cancelled by user",
+                "error",
+              );
+            },
+          },
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.open();
+      }
+
+      // Verify Razorpay payment with real signature from Razorpay
+      async function verifyRazorpayPayment(orderId, paymentId, signature) {
+        showStatus("razorpay-status", "Verifying payment...", "info");
+
+        try {
+          const response = await fetch(
+            `${API_BASE_URL}/razorpay/verify-payment`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderId: orderId,
+                paymentId: paymentId,
+                signature: signature, // Real signature from Razorpay SDK
+              }),
+            },
+          );
 
           const result = await response.json();
 
           if (result.success) {
             showStatus(
               "razorpay-status",
-              `✅ Payment ${status === "success" ? "Completed" : "Failed"}! Payment ID: ${paymentId}`,
-              status === "success" ? "success" : "error",
+              `✅ Payment Verified! Payment ID: ${paymentId}`,
+              "success",
             );
-            showInfo("razorpay-info", {
-              ...result.data,
-              paymentId: paymentId,
-            });
-
-            // Hide simulation buttons after completion
-            if (status === "success") {
-              document.getElementById("razorpay-payment-section").style.display = "none";
-            }
+            showInfo("razorpay-info", result.data);
           } else {
-            showStatus("razorpay-status", `❌ Error: ${result.error}`, "error");
+            showStatus(
+              "razorpay-status",
+              `❌ Verification Failed: ${result.error}`,
+              "error",
+            );
           }
         } catch (error) {
           showStatus("razorpay-status", `❌ Error: ${error.message}`, "error");
         }
       }
+
+      // Razorpay payment is now handled by the Checkout SDK and verified via backend
 
       // Stripe Functions
       async function createStripePaymentIntent() {
@@ -818,21 +1074,25 @@
         showStatus("stripe-status", "Creating payment intent...", "info");
 
         try {
-          const response = await fetch(`${API_BASE_URL}/stripe/create-payment-intent`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              amount: parseFloat(amount),
-              currency: "usd",
-              customData: { email },
-            }),
-          });
+          const response = await fetch(
+            `${API_BASE_URL}/stripe/create-payment-intent`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                amount: parseFloat(amount),
+                currency: "usd",
+                customData: { email },
+              }),
+            },
+          );
 
           const result = await response.json();
 
           if (result.success) {
             const paymentIntentId = result.data.paymentIntentId;
-            document.getElementById("stripe-payment-intent-id").value = paymentIntentId;
+            document.getElementById("stripe-payment-intent-id").value =
+              paymentIntentId;
 
             showStatus(
               "stripe-status",
@@ -847,8 +1107,8 @@
             });
 
             // Show payment simulation section
-            document.getElementById("stripe-payment-section").style.display = "block";
-            document.getElementById("stripe-complete-btn").style.display = "inline-block";
+            document.getElementById("stripe-payment-section").style.display =
+              "block";
           } else {
             showStatus("stripe-status", `❌ Error: ${result.error}`, "error");
           }
@@ -857,51 +1117,121 @@
         }
       }
 
-      async function simulateStripePayment(status = "success") {
-        const paymentIntentId = document.getElementById("stripe-payment-intent-id").value;
+      // Pay with real Stripe test card
+      async function processStripeRealPayment() {
+        const paymentIntentId = document.getElementById(
+          "stripe-payment-intent-id",
+        ).value;
 
         if (!paymentIntentId) {
-          showStatus("stripe-status", "Please create a payment intent first", "error");
+          showStatus(
+            "stripe-status",
+            "Please create a payment intent first",
+            "error",
+          );
           return;
         }
 
-        showStatus("stripe-status", "Processing payment...", "info");
+        showStatus(
+          "stripe-status",
+          "Processing with real Stripe API...",
+          "info",
+        );
 
         try {
-          // Generate a test payment method ID (in real scenario, user would provide card details)
-          const paymentMethodId = "pm_" + Math.random().toString(36).substr(2, 9);
+          // Use real Stripe test token
+          const paymentMethodId = "pm_card_visa";
 
-          // Confirm the payment with the server
-          const response = await fetch(`${API_BASE_URL}/stripe/confirm-payment`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              paymentIntentId: paymentIntentId,
-              paymentMethodId: paymentMethodId,
-            }),
-          });
+          const response = await fetch(
+            `${API_BASE_URL}/stripe/confirm-payment`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                paymentIntentId: paymentIntentId,
+                paymentMethodId: paymentMethodId,
+              }),
+            },
+          );
 
           const result = await response.json();
 
           if (result.success) {
             showStatus(
               "stripe-status",
-              `✅ Payment ${result.data.status === "succeeded" ? "Succeeded" : "Failed"}!`,
+              `✅ Payment ${result.data.status === "succeeded" ? "Succeeded" : result.data.status}!`,
               result.data.status === "succeeded" ? "success" : "error",
             );
-            showInfo("stripe-info", {
-              paymentIntentId: paymentIntentId,
-              status: result.data.status,
-              amount: result.data.amount,
-              currency: result.data.currency,
-            });
+            showInfo("stripe-info", result.data);
 
-            // Hide simulation buttons after completion
             if (result.data.status === "succeeded") {
-              document.getElementById("stripe-payment-section").style.display = "none";
+              document.getElementById("stripe-payment-section").style.display =
+                "none";
             }
           } else {
             showStatus("stripe-status", `❌ Error: ${result.error}`, "error");
+          }
+        } catch (error) {
+          showStatus("stripe-status", `❌ Error: ${error.message}`, "error");
+        }
+      }
+
+      // Simulate Stripe payment
+      async function simulateStripePayment(success = true) {
+        const paymentIntentId = document.getElementById(
+          "stripe-payment-intent-id",
+        ).value;
+
+        if (!paymentIntentId) {
+          showStatus(
+            "stripe-status",
+            "Please create a payment intent first",
+            "error",
+          );
+          return;
+        }
+
+        showStatus("stripe-status", "Simulating payment...", "info");
+
+        try {
+          if (success) {
+            // Simulate successful payment by using test token
+            const paymentMethodId = "pm_card_visa";
+
+            const response = await fetch(
+              `${API_BASE_URL}/stripe/confirm-payment`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  paymentIntentId: paymentIntentId,
+                  paymentMethodId: paymentMethodId,
+                }),
+              },
+            );
+
+            const result = await response.json();
+
+            if (result.success) {
+              showStatus(
+                "stripe-status",
+                `✅ Payment Succeeded (Simulated)!`,
+                "success",
+              );
+              showInfo("stripe-info", result.data);
+              document.getElementById("stripe-payment-section").style.display =
+                "none";
+            } else {
+              showStatus("stripe-status", `❌ Error: ${result.error}`, "error");
+            }
+          } else {
+            showStatus(
+              "stripe-status",
+              "❌ Payment Failed (Simulated)",
+              "error",
+            );
+            document.getElementById("stripe-payment-section").style.display =
+              "none";
           }
         } catch (error) {
           showStatus("stripe-status", `❌ Error: ${error.message}`, "error");
@@ -927,9 +1257,10 @@
             body: JSON.stringify({
               amount: parseFloat(amount),
               currency: "USD",
-              customData: { email },
-              returnUrl: `${window.location.origin}/?status=approved`,
-              cancelUrl: `${window.location.origin}/?status=cancelled`,
+              customData: {
+                email,
+                description: `Payment for order - ${email}`,
+              },
             }),
           });
 
@@ -937,14 +1268,40 @@
 
           if (result.success) {
             const orderId = result.data.orderId;
+            // PayPal API v2 uses 'payer-action' or 'approve' for approval URL
+            const approvalUrl = result.data.links?.find(
+              (link) => link.rel === "payer-action" || link.rel === "approve",
+            )?.href;
+
             document.getElementById("paypal-order-id").value = orderId;
 
-            showStatus("paypal-status", `✅ Order Created! Order ID: ${orderId}`, "success");
-            showInfo("paypal-info", result.data);
+            if (approvalUrl) {
+              // Store approval URL for the real approve button
+              document
+                .getElementById("paypal-real-approve-btn")
+                .setAttribute("data-approval-url", approvalUrl);
 
-            // Show payment simulation section
-            document.getElementById("paypal-payment-section").style.display = "block";
-            document.getElementById("paypal-complete-btn").style.display = "inline-block";
+              showStatus(
+                "paypal-status",
+                `✅ Order Created! Order ID: ${orderId}`,
+                "success",
+              );
+              showInfo("paypal-info", result.data);
+
+              // Show payment options
+              document.getElementById("paypal-payment-section").style.display =
+                "block";
+              document.getElementById("paypal-real-approve-btn").style.display =
+                "inline-block";
+              document.getElementById("paypal-capture-btn").style.display =
+                "none";
+            } else {
+              showStatus(
+                "paypal-status",
+                `⚠️ Order created but no approval URL found. Links: ${JSON.stringify(result.data.links)}`,
+                "error",
+              );
+            }
           } else {
             showStatus("paypal-status", `❌ Error: ${result.error}`, "error");
           }
@@ -953,7 +1310,83 @@
         }
       }
 
-      async function simulatePayPalApproval() {
+      // Open real PayPal approval
+      function openRealPayPalApproval() {
+        const orderId = document.getElementById("paypal-order-id").value;
+
+        if (!orderId) {
+          showStatus(
+            "paypal-status",
+            "No order found. Create order first.",
+            "error",
+          );
+          return;
+        }
+
+        const approvalUrl = document
+          .getElementById("paypal-real-approve-btn")
+          .getAttribute("data-approval-url");
+
+        if (!approvalUrl) {
+          showStatus(
+            "paypal-status",
+            "No approval URL found. Please create a new order.",
+            "error",
+          );
+          return;
+        }
+
+        showStatus("paypal-status", "Opening PayPal for approval...", "info");
+
+        // Open PayPal in new window
+        const paypalWindow = window.open(
+          approvalUrl,
+          "PayPal Approval",
+          "width=800,height=600",
+        );
+
+        if (!paypalWindow) {
+          showStatus(
+            "paypal-status",
+            "⚠️ Popup blocked. Please allow popups and try again.",
+            "error",
+          );
+          return;
+        }
+
+        // Show capture button after opening approval window
+        document.getElementById("paypal-capture-btn").style.display =
+          "inline-block";
+        document.getElementById("paypal-real-approve-btn").style.display =
+          "none";
+
+        showStatus(
+          "paypal-status",
+          "✅ PayPal window opened. Complete the payment, then click 'Capture Payment'.",
+          "info",
+        );
+      }
+
+      // Check order status before capture
+      async function checkPayPalOrderStatus(orderId) {
+        try {
+          const response = await fetch(
+            `${API_BASE_URL}/paypal/order/${orderId}`,
+          );
+          const result = await response.json();
+
+          if (result.success && result.data) {
+            return result.data.status;
+          }
+          return null;
+        } catch (error) {
+          console.error("Error checking order status:", error);
+          return null;
+        }
+      }
+
+      // Capture PayPal payment after user approval
+      async function capturePayPalOrder() {
         const orderId = document.getElementById("paypal-order-id").value;
 
         if (!orderId) {
@@ -961,27 +1394,25 @@
           return;
         }
 
-        showStatus("paypal-status", "Simulating user approval...", "info");
+        // Check order status first
+        showStatus("paypal-status", "Checking order status...", "info");
+        const orderStatus = await checkPayPalOrderStatus(orderId);
 
-        try {
-          // In real scenario, user would be redirected to PayPal login
-          // We'll simulate that they approved and are returning with approval token
-          showStatus("paypal-status", `✅ User approved the payment! Orderly ID: ${orderId}`, "success");
-
-          // Now enable capture button
-          document.getElementById("paypal-simulate-capture-btn").style.display = "inline-block";
-          document.getElementById("paypal-simulate-approve-btn").style.display = "none";
-        } catch (error) {
-          showStatus("paypal-status", `❌ Error: ${error.message}`, "error");
+        if (!orderStatus) {
+          showStatus(
+            "paypal-status",
+            "❌ Could not verify order status",
+            "error",
+          );
+          return;
         }
-      }
 
-      async function simulatePayPalCapture() {
-        const orderId = document.getElementById("paypal-order-id").value;
-        const email = document.getElementById("paypal-email").value;
-
-        if (!orderId) {
-          showStatus("paypal-status", "Please create an order first", "error");
+        if (orderStatus !== "APPROVED") {
+          showStatus(
+            "paypal-status",
+            `❌ Order is not approved yet. Current status: ${orderStatus}. Please complete the payment in the PayPal window first.`,
+            "error",
+          );
           return;
         }
 
@@ -993,40 +1424,55 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               orderId: orderId,
-              email: email,
             }),
           });
 
           const result = await response.json();
 
           if (result.success) {
-            showStatus("paypal-status", `✅ Payment Captured Successfully!`, "success");
+            showStatus(
+              "paypal-status",
+              `✅ Payment Captured Successfully!`,
+              "success",
+            );
             showInfo("paypal-info", {
               orderId: orderId,
               status: result.data.status,
               ...result.data,
             });
 
-            // Hide simulation section after successful capture
-            document.getElementById("paypal-payment-section").style.display = "none";
+            // Hide payment section after successful capture
+            document.getElementById("paypal-payment-section").style.display =
+              "none";
           } else {
-            showStatus("paypal-status", `❌ Error: ${result.error}`, "error");
+            showStatus(
+              "paypal-status",
+              `❌ Capture Error: ${result.error}`,
+              "error",
+            );
           }
         } catch (error) {
           showStatus("paypal-status", `❌ Error: ${error.message}`, "error");
         }
       }
 
-      async function simulatePayPalCancel() {
+      // Cancel PayPal order
+      function cancelPayPalOrder() {
         const orderId = document.getElementById("paypal-order-id").value;
 
         if (!orderId) {
-          showStatus("paypal-status", "Please create an order first", "error");
+          showStatus("paypal-status", "No order to cancel", "error");
           return;
         }
 
-        showStatus("paypal-status", "User cancelled the payment", "error");
-        document.getElementById("paypal-payment-section").style.display = "none";
+        showStatus(
+          "paypal-status",
+          `Order ${orderId} cancelled by user`,
+          "error",
+        );
+        document.getElementById("paypal-payment-section").style.display =
+          "none";
+        document.getElementById("paypal-order-id").value = "";
       }
 
       async function getPayPalTransactions() {
@@ -1074,6 +1520,21 @@
 
       // Check server connectivity on load and setup event listeners
       window.addEventListener("load", async () => {
+        // Fetch API configuration
+        try {
+          const response = await fetch(`${API_BASE_URL}/config`);
+          if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+              razorpayKeyId = result.data.razorpayKeyId;
+              stripePublicKey = result.data.stripePublicKey;
+              console.log("✅ API configuration loaded");
+            }
+          }
+        } catch (error) {
+          console.error("Failed to load API configuration:", error);
+        }
+
         // Check server connectivity
         try {
           const response = await fetch(`${API_BASE_URL}/health`);
@@ -1088,40 +1549,77 @@
 
         // Setup button event listeners
         // Razorpay buttons
-        const razorpayCreateBtn = document.getElementById("razorpay-create-btn");
-        const razorpayCompleteBtn = document.getElementById("razorpay-complete-btn");
-        const razorpaySimulatePaymentBtn = document.getElementById("razorpay-simulate-payment-btn");
-        const razorpaySimulateFailedBtn = document.getElementById("razorpay-simulate-failed-btn");
+        const razorpayCreateBtn = document.getElementById(
+          "razorpay-create-btn",
+        );
+        const razorpaySDKBtn = document.getElementById("razorpay-sdk-btn");
+        const razorpaySimulateSuccessBtn = document.getElementById(
+          "razorpay-simulate-success-btn",
+        );
+        const razorpaySimulateFailBtn = document.getElementById(
+          "razorpay-simulate-fail-btn",
+        );
 
-        if (razorpayCreateBtn) razorpayCreateBtn.addEventListener("click", createRazorpayOrder);
-        if (razorpaySimulatePaymentBtn)
-          razorpaySimulatePaymentBtn.addEventListener("click", () => simulateRazorpayPayment("success"));
-        if (razorpaySimulateFailedBtn)
-          razorpaySimulateFailedBtn.addEventListener("click", () => simulateRazorpayPayment("failed"));
+        if (razorpayCreateBtn)
+          razorpayCreateBtn.addEventListener("click", createRazorpayOrder);
+        if (razorpaySDKBtn)
+          razorpaySDKBtn.addEventListener("click", payWithRazorpaySDK);
+        if (razorpaySimulateSuccessBtn)
+          razorpaySimulateSuccessBtn.addEventListener("click", () =>
+            simulateRazorpayPayment(true),
+          );
+        if (razorpaySimulateFailBtn)
+          razorpaySimulateFailBtn.addEventListener("click", () =>
+            simulateRazorpayPayment(false),
+          );
 
         // Stripe buttons
         const stripeCreateBtn = document.getElementById("stripe-create-btn");
-        const stripeCompleteBtn = document.getElementById("stripe-complete-btn");
-        const stripeSimulatePaymentBtn = document.getElementById("stripe-simulate-payment-btn");
-        const stripeSimulateFailedBtn = document.getElementById("stripe-simulate-failed-btn");
+        const stripeRealSuccessBtn = document.getElementById(
+          "stripe-real-success-btn",
+        );
+        const stripeSimulateSuccessBtn = document.getElementById(
+          "stripe-simulate-success-btn",
+        );
+        const stripeSimulateFailBtn = document.getElementById(
+          "stripe-simulate-fail-btn",
+        );
 
-        if (stripeCreateBtn) stripeCreateBtn.addEventListener("click", createStripePaymentIntent);
-        if (stripeSimulatePaymentBtn)
-          stripeSimulatePaymentBtn.addEventListener("click", () => simulateStripePayment("succeeded"));
-        if (stripeSimulateFailedBtn)
-          stripeSimulateFailedBtn.addEventListener("click", () => simulateStripePayment("failed"));
+        if (stripeCreateBtn)
+          stripeCreateBtn.addEventListener("click", createStripePaymentIntent);
+        if (stripeRealSuccessBtn)
+          stripeRealSuccessBtn.addEventListener(
+            "click",
+            processStripeRealPayment,
+          );
+        if (stripeSimulateSuccessBtn)
+          stripeSimulateSuccessBtn.addEventListener("click", () =>
+            simulateStripePayment(true),
+          );
+        if (stripeSimulateFailBtn)
+          stripeSimulateFailBtn.addEventListener("click", () =>
+            simulateStripePayment(false),
+          );
 
         // PayPal buttons
         const paypalCreateBtn = document.getElementById("paypal-create-btn");
-        const paypalCompleteBtn = document.getElementById("paypal-complete-btn");
-        const paypalSimulateApproveBtn = document.getElementById("paypal-simulate-approve-btn");
-        const paypalSimulateCaptureBtn = document.getElementById("paypal-simulate-capture-btn");
-        const paypalSimulateCancelBtn = document.getElementById("paypal-simulate-cancel-btn");
+        const paypalRealApproveBtn = document.getElementById(
+          "paypal-real-approve-btn",
+        );
+        const paypalCaptureBtn = document.getElementById("paypal-capture-btn");
+        const paypalCancelBtn = document.getElementById("paypal-cancel-btn");
 
-        if (paypalCreateBtn) paypalCreateBtn.addEventListener("click", createPayPalOrder);
-        if (paypalSimulateApproveBtn) paypalSimulateApproveBtn.addEventListener("click", simulatePayPalApproval);
-        if (paypalSimulateCaptureBtn) paypalSimulateCaptureBtn.addEventListener("click", simulatePayPalCapture);
-        if (paypalSimulateCancelBtn) paypalSimulateCancelBtn.addEventListener("click", simulatePayPalCancel);
+        if (paypalCreateBtn)
+          paypalCreateBtn.addEventListener("click", createPayPalOrder);
+        if (paypalRealApproveBtn)
+          paypalRealApproveBtn.addEventListener(
+            "click",
+            openRealPayPalApproval,
+          );
+        if (paypalCaptureBtn)
+          paypalCaptureBtn.addEventListener("click", capturePayPalOrder);
+        if (paypalCancelBtn)
+          paypalCancelBtn.addEventListener("click", cancelPayPalOrder);
 
         // Tab buttons
         const tabAllBtn = document.getElementById("tab-all");
@@ -1129,18 +1627,31 @@
         const tabStripeBtn = document.getElementById("tab-stripe");
         const tabPaypalBtn = document.getElementById("tab-paypal");
 
-        if (tabAllBtn) tabAllBtn.addEventListener("click", () => switchTab("all"));
-        if (tabRazorpayBtn) tabRazorpayBtn.addEventListener("click", () => switchTab("razorpay-all"));
-        if (tabStripeBtn) tabStripeBtn.addEventListener("click", () => switchTab("stripe-all"));
-        if (tabPaypalBtn) tabPaypalBtn.addEventListener("click", () => switchTab("paypal-all"));
+        if (tabAllBtn)
+          tabAllBtn.addEventListener("click", () => switchTab("all"));
+        if (tabRazorpayBtn)
+          tabRazorpayBtn.addEventListener("click", () =>
+            switchTab("razorpay-all"),
+          );
+        if (tabStripeBtn)
+          tabStripeBtn.addEventListener("click", () => switchTab("stripe-all"));
+        if (tabPaypalBtn)
+          tabPaypalBtn.addEventListener("click", () => switchTab("paypal-all"));
 
         // Load transactions button
-        const loadTransactionsBtn = document.getElementById("load-transactions-btn");
-        if (loadTransactionsBtn) loadTransactionsBtn.addEventListener("click", loadAllTransactions);
+        const loadTransactionsBtn = document.getElementById(
+          "load-transactions-btn",
+        );
+        if (loadTransactionsBtn)
+          loadTransactionsBtn.addEventListener("click", loadAllTransactions);
 
         // Delegate click event for transaction ID copy (added dynamically)
         document.addEventListener("click", (e) => {
-          if (e.target && e.target.classList && e.target.classList.contains("copy-id-cell")) {
+          if (
+            e.target &&
+            e.target.classList &&
+            e.target.classList.contains("copy-id-cell")
+          ) {
             const textToCopy = e.target.getAttribute("data-text");
             copyText(textToCopy);
           }

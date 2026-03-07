@@ -44,6 +44,17 @@ const verifyRazorpaySignature = (orderId, paymentId, signature, secret) => {
 };
 
 /**
+ * Verify Razorpay webhook signature
+ */
+const verifyRazorpayWebhookSignature = (payload, signature, secret) => {
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(payload)
+    .digest('hex');
+  return expectedSignature === signature;
+};
+
+/**
  * Verify Stripe webhook signature
  */
 const verifyStripeSignature = (payload, signature, secret) => {
@@ -98,6 +109,7 @@ module.exports = {
   formatAmountForPayment,
   formatAmountFromPayment,
   verifyRazorpaySignature,
+  verifyRazorpayWebhookSignature,
   verifyStripeSignature,
   verifyPayPalSignature,
   createPaymentResponse,

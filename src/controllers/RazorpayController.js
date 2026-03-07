@@ -1,5 +1,6 @@
 const RazorpayService = require('../services/RazorpayService');
-const { createPaymentResponse, logPaymentAction } = require('../utils/paymentHelpers');
+const { createPaymentResponse, logPaymentAction, verifyRazorpayWebhookSignature } = require('../utils/paymentHelpers');
+const config = require('../config/config');
 
 /**
  * Razorpay Controller
@@ -120,6 +121,25 @@ class RazorpayController {
    */
   static async webhook(req, res) {
     try {
+      const signature = req.headers['x-razorpay-signature'];
+      const body = JSON.stringify(req.body);
+
+      // Verify webhook signature if webhook secret is configured
+      if (config.razorpay.webhookSecret) {
+        const isValid = verifyRazorpayWebhookSignature(
+          body,
+          signature,
+          config.razorpay.webhookSecret
+        );
+
+        if (!isValid) {
+          logPaymentAction('Razorpay', 'Webhook signature verification failed', {
+            signature,
+          });
+          return res.status(400).json({ error: 'Invalid signature' });
+        }
+      }
+
       const event = req.body;
 
       logPaymentAction('Razorpay', 'Webhook received', {
